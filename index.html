@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261211231656';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261212004900';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -682,17 +682,17 @@ function unionVal(k,v,l){
    máy này không sửa → lấy bản trên mạng; chỉ máy này sửa → giữ; cả hai sửa → gộp. Trả về số khoá đã đổi trên máy này. */
 function mergeProgress(r){
   if(typeof r==='string'){try{r=JSON.parse(r)}catch(e){return 0}}
-  const b=BASE();let n=0;
+  const b=BASE();let n=0,bc=0;
   for(const [k,v] of Object.entries(r||{})){
     if(!mine(k)||k===PFX+'me'||typeof v!=='string')continue;
     const l=localStorage.getItem(k);if(l===v)continue;
     let nv;
-    if(l==null)nv=v;
-    else if(hsh(l)===b[k])nv=v;
+    if(l==null||hsh(l)===b[k]){nv=v;b[k]=hsh(v);bc=1}   // lấy bản trên mạng → ghi nhớ luôn làm mốc (giao dịch phải chạy lại cũng không lẫn)
     else if(hsh(v)===b[k])continue;
     else nv=unionVal(k,v,l);
     if(nv!=null&&nv!==l){try{localStorage.setItem(k,nv);n++}catch(e){}}
   }
+  if(bc)try{localStorage.setItem(BK,JSON.stringify(b))}catch(e){}
   return n;
 }
 function profile(){
@@ -720,11 +720,11 @@ const hsh=x=>{let h=5381;for(let i=0;i<x.length;i++)h=(h*33^x.charCodeAt(i))|0;r
 const BASE=()=>{try{return JSON.parse(localStorage.getItem(BK))||{}}catch(e){return {}}};
 /* cất / lấy lại bài trên máy theo tài khoản (máy dùng chung, đăng xuất khi chưa lưu được) */
 const SK=uid=>'stash:'+PFX+uid;
-function stash(uid){const o={};Object.keys(localStorage).filter(k=>mine(k)||k===BK).forEach(k=>o[k]=localStorage.getItem(k));
+function stash(uid){const o={};Object.keys(localStorage).filter(k=>k.startsWith(PFX)||RDKEYS.includes(k)||k===BK).forEach(k=>o[k]=localStorage.getItem(k));
   try{localStorage.setItem(SK(uid),JSON.stringify(o))}catch(e){return false}
   Object.keys(o).forEach(k=>localStorage.removeItem(k));return true}
 function unstash(uid){let o=null;try{o=JSON.parse(localStorage.getItem(SK(uid)))}catch(e){}if(!o)return;
-  Object.entries(o).forEach(([k,v])=>{if(k===BK)return;const l=localStorage.getItem(k);try{localStorage.setItem(k,l==null?v:unionVal(k,l,v))}catch(e){}});
+  Object.entries(o).forEach(([k,v])=>{const l=localStorage.getItem(k);if(k===BK||!mine(k)){if(l==null)try{localStorage.setItem(k,v)}catch(e){}return}try{localStorage.setItem(k,l==null?v:unionVal(k,l,v))}catch(e){}});
   try{localStorage.removeItem(SK(uid))}catch(e){}}
 const SYNC={ok:null};let syncT=null,retryT=null,CHAIN=Promise.resolve();
 function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
@@ -784,6 +784,7 @@ async function pullReview(){
   const me=ME();if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid)return false;
   let r;try{r=await FB.review(me.uid)}catch(e){return false}
   r=r||{};
+  if(r.resetAt&&store.get('resetSeen')==null&&!localStorage.getItem(BK)&&!Object.keys(localStorage).some(k=>mine(k)&&k!==PFX+'me'))store.set('resetSeen',r.resetAt);   // máy mới, chưa có bài: chỉ ghi nhớ mốc
   if(r.resetAt&&r.resetAt>(store.get('resetSeen')||0)){
     if(RESETTING)return true;RESETTING=true;
     Object.keys(localStorage).filter(k=>(k.startsWith(PFX)&&k!==PFX+'me')||RDKEYS.includes(k)||k===BK).forEach(k=>localStorage.removeItem(k));
