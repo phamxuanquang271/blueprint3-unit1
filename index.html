@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261211225942';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261211231656';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -606,7 +606,7 @@ function wbEnd(){const el=$('#wbEnd');if(!el||!window.WB)return;const n=WB.count
   const r=$('#wbRev');if(r)r.onclick=()=>WB.review();const o=$('#wbOpen');if(o)o.onclick=()=>WB.open()}
 if(window.WB)WB.onChange(wbEnd);
 /* ---------- tài khoản · điểm thi đua · đồng bộ · bảng xếp hạng ---------- */
-const FBON=!!window.__FB;
+const FBON=!!window.__FB,PFX='bp31:';
 /* khoá bản dịch / flashcard của hai bài đọc trong unit (tên miền dùng chung với các bài khác, nên chỉ lấy đúng các khoá này) */
 const RDKEYS=SECS.filter(s=>s.rtitle).flatMap(s=>['tr:'+s.rtitle,'fc:'+s.rtitle]);
 const RD_TOTAL=Object.fromEntries(SECS.filter(s=>s.link).map(s=>[s.id,s.total||0]));
@@ -631,7 +631,7 @@ window.__rdPractice=win=>{const fr=$$('#reads iframe').find(f=>f.contentWindow==
 function renderAcct(){
   const me=ME(),s=stats(),el=$('#acct');if(!el)return;
   const acct=me&&me.mode==='acct',lost=acct&&FBON&&window.FB&&!FB.user;
-  el.innerHTML=acct?`<button class="acct" id="acctB" title="Tài khoản">👤 ${esc(me.name)} · <b>${s.score}</b> điểm${lost?' · <span style="color:#f1a0a0">đăng nhập lại</span>':''}</button>`
+  el.innerHTML=acct?`<button class="acct" id="acctB" title="${SYNC.ok===false?'Chưa lưu được bài lên mạng: bài vẫn nằm trên máy này, trang sẽ tự thử lại':'Tài khoản'}">👤 ${esc(me.name)} · <b>${s.score}</b> điểm${lost?' · <span style="color:#f1a0a0">đăng nhập lại</span>':SYNC.ok===false?' · <span style="color:#f1c27a">⚠ chưa lưu</span>':SYNC.ok===true?' · <span style="opacity:.75">đã lưu ✓</span>':''}</button>`
     :`<button class="acct" id="acctB">🔑 Đăng nhập để làm bài</button>`;
   $('#acctB').onclick=()=>acct&&!lost?profile():welcome(true);
   paintProg();
@@ -665,20 +665,34 @@ function loginErr(e){const c=(e&&e.code)||'';
   if(c.includes('user-disabled'))return 'Tài khoản này đang bị khoá. Báo thầy/cô nhé.';
   return 'Chưa kết nối được (kiểm tra mạng) rồi thử lại.'}
 async function afterLogin(me){
-  // lấy tiến độ đã lưu trên mạng (nếu có) rồi gộp với máy này
-  try{const remote=await FB.pull(me.uid);if(remote)mergeProgress(remote)}catch(e){}
-  const old=ME();store.set('me',{...(old&&old.uid===me.uid?old:{}),...me});try{localStorage.setItem('hw:me',JSON.stringify({name:me.name,mode:'google',uid:me.uid}))}catch(e){}closeModal();renderAcct();syncNow();
+  // máy dùng chung: bài của tài khoản trước được cất riêng (không trộn sang tài khoản này); bài cất của tài khoản này thì lấy lại
+  const old=ME();if(old&&old.mode==='acct'&&old.uid&&old.uid!==me.uid)stash(old.uid);
+  unstash(me.uid);
+  store.set('me',{...(old&&old.uid===me.uid?old:{}),...me});try{localStorage.setItem('hw:me',JSON.stringify({name:me.name,mode:'google',uid:me.uid}))}catch(e){}closeModal();renderAcct();await syncNow();
   const cur=(location.hash||'#home').slice(1);go(cur,false);
 }
-function mergeProgress(json){
-  let r,n=0;try{r=JSON.parse(json)}catch(e){return 0}
-  Object.entries(r).forEach(([k,v])=>{
-    if(k==='bp31:me'||k==='bp31:later'||k==='bp31:review'||k==='bp31:resetSeen')return;
-    if(k==='bp31:wb'){try{const a=(JSON.parse(v)||{}).items||[],b=(JSON.parse(localStorage.getItem(k))||{}).items||[],m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);m.set(x.id,o?{...o,...x,m:x.m||o.m,k:x.k||o.k}:x)});localStorage.setItem(k,JSON.stringify({items:[...m.values()]}))}catch(e){}return}  // sổ từ: gộp hai bên
-    if(k==='bp31:voc'){try{const A=JSON.parse(v)||{},B=JSON.parse(localStorage.getItem(k))||{},t={...(A.t||{})};for(const [s2,x] of Object.entries(B.t||{})){const y=t[s2]||{};t[s2]={p:Math.max(x.p|0,y.p|0),b:Math.max(x.b|0,y.b|0),n:Math.max(x.n|0,y.n|0),l:(x.l??y.l)}}const pick=f=>({...(A[f]||{}),...(B[f]||{})});localStorage.setItem(k,JSON.stringify({k:{...(B.k||{}),...(A.k||{})},t,f:pick('f'),rt:pick('rt'),s:{...(A.s||{}),...(B.s||{})},r:B.r||A.r||null}))}catch(e){}return}  // từ vựng: gộp đã thuộc, điểm kiểm tra, từ cần ôn lại, câu đã viết
-    if(k==='bp31:first'){try{const a=JSON.parse(v)||{},b=JSON.parse(localStorage.getItem(k))||{};localStorage.setItem(k,JSON.stringify({...b,...a}))}catch(e){}return}
-    if(localStorage.getItem(k)==null){try{localStorage.setItem(k,v);n++}catch(e){}}
-  });
+/* gộp hai bên cùng một khoá (cả máy này lẫn trên mạng đều đã sửa từ lần đồng bộ trước) */
+function unionVal(k,v,l){
+  if(k===PFX+'wb'){try{const a=(JSON.parse(v)||{}).items||[],b=(JSON.parse(l)||{}).items||[],m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);m.set(x.id,o?{...o,...x,m:x.m||o.m,k:x.k||o.k}:x)});return JSON.stringify({items:[...m.values()]})}catch(e){return l}}  // sổ từ
+  if(k===PFX+'voc'){try{const A=JSON.parse(v)||{},B=JSON.parse(l)||{},t={...(A.t||{})};for(const [s2,x] of Object.entries(B.t||{})){const y=t[s2]||{};t[s2]={p:Math.max(x.p|0,y.p|0),b:Math.max(x.b|0,y.b|0),n:Math.max(x.n|0,y.n|0),l:(x.l??y.l)}}const pick=f=>({...(A[f]||{}),...(B[f]||{})});return JSON.stringify({k:{...(B.k||{}),...(A.k||{})},t,f:pick('f'),rt:pick('rt'),s:{...(A.s||{}),...(B.s||{})},r:B.r||A.r||null})}catch(e){return l}}  // từ vựng
+  if(k===PFX+'first'){try{return JSON.stringify({...(JSON.parse(l)||{}),...(JSON.parse(v)||{})})}catch(e){return l}}  // điểm lần đầu
+  return l;  // còn lại: lấy bản sửa gần nhất trên máy này
+}
+/* gộp bản trên mạng vào máy này, so với "bản đã đồng bộ lần trước" (BASE):
+   máy này không sửa → lấy bản trên mạng; chỉ máy này sửa → giữ; cả hai sửa → gộp. Trả về số khoá đã đổi trên máy này. */
+function mergeProgress(r){
+  if(typeof r==='string'){try{r=JSON.parse(r)}catch(e){return 0}}
+  const b=BASE();let n=0;
+  for(const [k,v] of Object.entries(r||{})){
+    if(!mine(k)||k===PFX+'me'||typeof v!=='string')continue;
+    const l=localStorage.getItem(k);if(l===v)continue;
+    let nv;
+    if(l==null)nv=v;
+    else if(hsh(l)===b[k])nv=v;
+    else if(hsh(v)===b[k])continue;
+    else nv=unionVal(k,v,l);
+    if(nv!=null&&nv!==l){try{localStorage.setItem(k,nv);n++}catch(e){}}
+  }
   return n;
 }
 function profile(){
@@ -690,28 +704,58 @@ function profile(){
   $('#mClose').onclick=closeModal;
   $('#mOut').onclick=async()=>{
     if(!confirm('Đăng xuất? Bài làm đã lưu vào tài khoản, lần sau đăng nhập lại sẽ có.'))return;
-    await syncNow();
+    const r=await syncNow();
+    if(!r.ok){if(!stash(me.uid)){alert('Chưa lưu được bài lên mạng và máy này hết chỗ để cất bài. Kiểm tra mạng rồi đăng xuất lại nhé.');return}
+      alert('Chưa lưu được bài lên mạng (kiểm tra mạng). Bài vẫn được giữ trên máy này: lần sau đăng nhập lại trên máy này, bài sẽ tự lưu lên.')}
     try{if(window.FB)await FB.out()}catch(e){}
     try{localStorage.removeItem('hw:me')}catch(e){}
-    Object.keys(localStorage).filter(k=>k.startsWith('bp31:')||RDKEYS.includes(k)).forEach(k=>localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k=>k.startsWith(PFX)||RDKEYS.includes(k)||k===BK).forEach(k=>localStorage.removeItem(k));
     location.reload();
   };
 }
 /* đồng bộ */
-let PULLED=false;
-async function pullOnOpen(){const me=ME();if(PULLED||!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid||me.mode!=='acct')return;PULLED=true;
-  try{const r=await FB.pull(me.uid);if(r&&mergeProgress(r)){renderAcct();const cur=(location.hash||'#home').slice(1);go(cur,false)}}catch(e){}}
-let syncT=null;
+const BK='sync:'+PFX;   // dấu vân tay từng khoá ở lần đồng bộ gần nhất (chỉ trên máy, không gửi lên)
+const mine=k=>(k.startsWith(PFX)&&![PFX+'later',PFX+'review',PFX+'resetSeen'].includes(k))||RDKEYS.includes(k);
+const hsh=x=>{let h=5381;for(let i=0;i<x.length;i++)h=(h*33^x.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+x.length};
+const BASE=()=>{try{return JSON.parse(localStorage.getItem(BK))||{}}catch(e){return {}}};
+/* cất / lấy lại bài trên máy theo tài khoản (máy dùng chung, đăng xuất khi chưa lưu được) */
+const SK=uid=>'stash:'+PFX+uid;
+function stash(uid){const o={};Object.keys(localStorage).filter(k=>mine(k)||k===BK).forEach(k=>o[k]=localStorage.getItem(k));
+  try{localStorage.setItem(SK(uid),JSON.stringify(o))}catch(e){return false}
+  Object.keys(o).forEach(k=>localStorage.removeItem(k));return true}
+function unstash(uid){let o=null;try{o=JSON.parse(localStorage.getItem(SK(uid)))}catch(e){}if(!o)return;
+  Object.entries(o).forEach(([k,v])=>{if(k===BK)return;const l=localStorage.getItem(k);try{localStorage.setItem(k,l==null?v:unionVal(k,l,v))}catch(e){}});
+  try{localStorage.removeItem(SK(uid))}catch(e){}}
+const SYNC={ok:null};let syncT=null,retryT=null,CHAIN=Promise.resolve();
 function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
-async function syncNow(){
-  clearTimeout(syncT);const me=ME();
-  if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid||me.mode!=='acct')return;
-  // gộp bài đã lưu trên mạng (có thể làm ở máy khác) trước khi ghi, để không ghi đè mất; không đọc được thì thôi không ghi
-  try{const r=await FB.pull(me.uid);if(r)mergeProgress(r)}catch(e){return}
-  const data={};Object.keys(localStorage).filter(k=>(k.startsWith('bp31:')&&!['bp31:later','bp31:review','bp31:resetSeen'].includes(k))||RDKEYS.includes(k)).forEach(k=>data[k]=localStorage.getItem(k));
-  const s=stats();
-  try{await FB.push(me.uid,{name:me.name,cls:me.cls||'',score:s.score,answered:Math.min(400,s.answered),done:Math.min(100,s.done),mode:'google'},JSON.stringify(data))}catch(e){}
+/* mỗi lần lưu bài trên máy → hẹn đồng bộ (gõ liên tục thì chỉ đồng bộ khi ngừng gõ) */
+{const _set=store.set;store.set=(k,v)=>{_set(k,v);if(!['me','review','resetSeen','later'].includes(k))syncSoon()}}
+function setSync(ok){const was=SYNC.ok;SYNC.ok=ok;clearTimeout(retryT);if(!ok)retryT=setTimeout(syncNow,30000);if(was!==ok)renderAcct()}
+function syncNow(){clearTimeout(syncT);const p=CHAIN.then(()=>doSync());CHAIN=p.catch(()=>{});return p}
+async function doSync(again){
+  const me=ME();
+  if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid||me.mode!=='acct')return {ok:false,skip:true};
+  let changed=0,reset=false,sent=null;
+  try{
+    // đọc – gộp – ghi trong một giao dịch: hai máy cùng lưu một lúc cũng không đè mất của nhau
+    await FB.sync(me.uid,raw=>{
+      changed=0;reset=false;sent=null;
+      if(raw==null&&Object.keys(BASE()).length){reset=true;return null}   // máy đã từng đồng bộ mà trên mạng không còn bài: thầy/cô cho làm lại → không ghi
+      if(raw)changed=mergeProgress(raw);
+      const data={};Object.keys(localStorage).filter(mine).forEach(k=>data[k]=localStorage.getItem(k));
+      const s=stats(),ans=Math.min(400,s.answered);sent=data;
+      return {data:JSON.stringify(data),summary:{name:me.name,cls:me.cls||'',score:Math.min(s.score,ans),answered:ans,done:Math.min(100,s.done),mode:'google'}};
+    });
+  }catch(e){setSync(false);return {ok:false}}
+  if(reset){if(await pullReview())return {ok:false,reset:true};
+    if(again){setSync(false);return {ok:false}}
+    try{localStorage.removeItem(BK)}catch(e){}return doSync(true)}   // không phải lệnh làm lại: ghi lại từ máy này
+  const b={};Object.entries(sent).forEach(([k,v])=>b[k]=hsh(v));try{localStorage.setItem(BK,JSON.stringify(b))}catch(e){}
+  setSync(true);return {ok:true,changed};
 }
+/* lấy bài làm ở máy khác về rồi vẽ lại trang (lúc mở trang, lúc quay lại tab) */
+async function pullOnOpen(){const r=await syncNow();if(r&&r.changed){renderAcct();const cur=(location.hash||'#home').slice(1);if(!SECS.find(s=>s.id===cur&&s.link))go(cur,false)}}
+addEventListener('online',()=>syncNow());
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')syncNow()});
 
 /* bảng xếp hạng */
@@ -735,15 +779,18 @@ function drawRank(){
 }
 function fbReady(){return window.FB?Promise.resolve():new Promise((res,rej)=>{addEventListener('fb-ready',res,{once:true});setTimeout(()=>rej(new Error('timeout')),15000)})}
 /* nhận chấm lại / nhận xét / lệnh làm lại từ đầu của giáo viên */
+let RESETTING=false;
 async function pullReview(){
-  const me=ME();if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid)return;
-  let r;try{r=await FB.review(me.uid)}catch(e){return}
+  const me=ME();if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid)return false;
+  let r;try{r=await FB.review(me.uid)}catch(e){return false}
   r=r||{};
   if(r.resetAt&&r.resetAt>(store.get('resetSeen')||0)){
-    Object.keys(localStorage).filter(k=>(k.startsWith('bp31:')&&k!=='bp31:me')||RDKEYS.includes(k)).forEach(k=>localStorage.removeItem(k));
-    store.set('resetSeen',r.resetAt);store.set('review',{ov:{},notes:r.notes||{}});alert('Thầy/cô đã cho bạn làm lại bài từ đầu.');location.reload();return}
+    if(RESETTING)return true;RESETTING=true;
+    Object.keys(localStorage).filter(k=>(k.startsWith(PFX)&&k!==PFX+'me')||RDKEYS.includes(k)||k===BK).forEach(k=>localStorage.removeItem(k));
+    store.set('resetSeen',r.resetAt);store.set('review',{ov:{},notes:r.notes||{}});alert('Thầy/cô đã cho bạn làm lại bài từ đầu.');location.reload();return true}
   const old=JSON.stringify(REVIEW());store.set('review',{ov:r.ov||{},notes:r.notes||{}});
   if(old!==JSON.stringify(REVIEW())){renderAcct();syncSoon();const cur=(location.hash||'#home').slice(1);if(!SECS.find(s=>s.id===cur&&s.link))go(cur,false)}
+  return false;
 }
 function teacherNote(id){const n=(REVIEW().notes||{})[id];return n?`<div class="tnote"><b>💬 Nhận xét của thầy/cô</b><div>${esc(n).replace(/\n/g,'<br>')}</div></div>`:''}
 function afterRender(){
@@ -758,12 +805,11 @@ async function hwAdopt(){if(window.__VIEW||!window.FB)return false;const me=ME()
   if(u&&!FB.isPw(u)){try{await FB.out()}catch(e){}return true}
   if(!u)return false;
   if(me&&me.mode==='acct'&&me.uid===u.uid)return false;
-  if(me&&me.mode==='acct'&&me.uid!==u.uid)Object.keys(localStorage).filter(k=>k.startsWith('bp31:')||RDKEYS.includes(k)).forEach(k=>localStorage.removeItem(k));  // máy này vừa đổi sang tài khoản khác
   let h=null;try{h=JSON.parse(localStorage.getItem('hw:me'))}catch(e){}
   let name=h&&h.uid===u.uid&&h.name;if(!name){try{const p=await FB.who(u.uid);name=p&&p.name}catch(e){}}
   if(!name)return false;await afterLogin({name,cls:'',mode:'acct',uid:u.uid});return true}
-addEventListener('fb-auth',async()=>{if(await hwAdopt())return;renderAcct();await pullOnOpen();syncSoon();pullReview();if(window.FB&&!FB.user)welcome(false)});
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullReview()});
+addEventListener('fb-auth',async()=>{if(await hwAdopt())return;renderAcct();await pullReview();pullOnOpen();if(window.FB&&!FB.user)welcome(false)});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullReview().then(x=>{if(!x)pullOnOpen()})});
 renderAcct();
 welcome(false);
 
@@ -790,6 +836,16 @@ if (window.__FB) {
           F.setDoc(F.doc(db, 'bp31_board', uid), { ...summary, updated: F.serverTimestamp() }),
           F.setDoc(F.doc(db, 'bp31_progress', uid), { data, updated: F.serverTimestamp() }),
         ]);
+      },
+      // đọc – gộp – ghi bài làm trong một giao dịch (fn nhận bản trên mạng, trả về {data, summary} hoặc null để không ghi)
+      async sync(uid, fn) {
+        await F.runTransaction(db, async tx => {
+          const pr = F.doc(db, 'bp31_progress', uid), s = await tx.get(pr);
+          const out = fn(s.exists() ? s.data().data : null);
+          if (!out) return;
+          tx.set(pr, { data: out.data, updated: F.serverTimestamp() });
+          tx.set(F.doc(db, 'bp31_board', uid), { ...out.summary, updated: F.serverTimestamp() });
+        });
       },
       async review(uid) { const s = await F.getDoc(F.doc(db, 'bp31_review', uid)); return s.exists() ? s.data() : null; },
       async pull(uid) { const s = await F.getDoc(F.doc(db, 'bp31_progress', uid)); return s.exists() ? s.data().data : null; },
