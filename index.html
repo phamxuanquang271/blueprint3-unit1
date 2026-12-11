@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261211194936';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261211225942';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -671,14 +671,15 @@ async function afterLogin(me){
   const cur=(location.hash||'#home').slice(1);go(cur,false);
 }
 function mergeProgress(json){
-  let r;try{r=JSON.parse(json)}catch(e){return}
+  let r,n=0;try{r=JSON.parse(json)}catch(e){return 0}
   Object.entries(r).forEach(([k,v])=>{
     if(k==='bp31:me'||k==='bp31:later'||k==='bp31:review'||k==='bp31:resetSeen')return;
     if(k==='bp31:wb'){try{const a=(JSON.parse(v)||{}).items||[],b=(JSON.parse(localStorage.getItem(k))||{}).items||[],m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);m.set(x.id,o?{...o,...x,m:x.m||o.m,k:x.k||o.k}:x)});localStorage.setItem(k,JSON.stringify({items:[...m.values()]}))}catch(e){}return}  // sổ từ: gộp hai bên
     if(k==='bp31:voc'){try{const A=JSON.parse(v)||{},B=JSON.parse(localStorage.getItem(k))||{},t={...(A.t||{})};for(const [s2,x] of Object.entries(B.t||{})){const y=t[s2]||{};t[s2]={p:Math.max(x.p|0,y.p|0),b:Math.max(x.b|0,y.b|0),n:Math.max(x.n|0,y.n|0),l:(x.l??y.l)}}const pick=f=>({...(A[f]||{}),...(B[f]||{})});localStorage.setItem(k,JSON.stringify({k:{...(B.k||{}),...(A.k||{})},t,f:pick('f'),rt:pick('rt'),s:{...(A.s||{}),...(B.s||{})},r:B.r||A.r||null}))}catch(e){}return}  // từ vựng: gộp đã thuộc, điểm kiểm tra, từ cần ôn lại, câu đã viết
     if(k==='bp31:first'){try{const a=JSON.parse(v)||{},b=JSON.parse(localStorage.getItem(k))||{};localStorage.setItem(k,JSON.stringify({...b,...a}))}catch(e){}return}
-    if(localStorage.getItem(k)==null){try{localStorage.setItem(k,v)}catch(e){}}
+    if(localStorage.getItem(k)==null){try{localStorage.setItem(k,v);n++}catch(e){}}
   });
+  return n;
 }
 function profile(){
   const me=ME(),s=stats();
@@ -697,11 +698,16 @@ function profile(){
   };
 }
 /* đồng bộ */
+let PULLED=false;
+async function pullOnOpen(){const me=ME();if(PULLED||!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid||me.mode!=='acct')return;PULLED=true;
+  try{const r=await FB.pull(me.uid);if(r&&mergeProgress(r)){renderAcct();const cur=(location.hash||'#home').slice(1);go(cur,false)}}catch(e){}}
 let syncT=null;
 function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
 async function syncNow(){
   clearTimeout(syncT);const me=ME();
   if(!FBON||!window.FB||!FB.user||!me||!me.uid||FB.user.uid!==me.uid||me.mode!=='acct')return;
+  // gộp bài đã lưu trên mạng (có thể làm ở máy khác) trước khi ghi, để không ghi đè mất; không đọc được thì thôi không ghi
+  try{const r=await FB.pull(me.uid);if(r)mergeProgress(r)}catch(e){return}
   const data={};Object.keys(localStorage).filter(k=>(k.startsWith('bp31:')&&!['bp31:later','bp31:review','bp31:resetSeen'].includes(k))||RDKEYS.includes(k)).forEach(k=>data[k]=localStorage.getItem(k));
   const s=stats();
   try{await FB.push(me.uid,{name:me.name,cls:me.cls||'',score:s.score,answered:Math.min(400,s.answered),done:Math.min(100,s.done),mode:'google'},JSON.stringify(data))}catch(e){}
@@ -756,7 +762,7 @@ async function hwAdopt(){if(window.__VIEW||!window.FB)return false;const me=ME()
   let h=null;try{h=JSON.parse(localStorage.getItem('hw:me'))}catch(e){}
   let name=h&&h.uid===u.uid&&h.name;if(!name){try{const p=await FB.who(u.uid);name=p&&p.name}catch(e){}}
   if(!name)return false;await afterLogin({name,cls:'',mode:'acct',uid:u.uid});return true}
-addEventListener('fb-auth',async()=>{if(await hwAdopt())return;renderAcct();syncSoon();pullReview();if(window.FB&&!FB.user)welcome(false)});
+addEventListener('fb-auth',async()=>{if(await hwAdopt())return;renderAcct();await pullOnOpen();syncSoon();pullReview();if(window.FB&&!FB.user)welcome(false)});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullReview()});
 renderAcct();
 welcome(false);
