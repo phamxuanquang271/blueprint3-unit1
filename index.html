@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261212004900';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261212171100';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -194,6 +194,8 @@ table.rank{width:100%;border-collapse:collapse;font-size:15px}
 main.wide{max-width:none;padding:0}
 #reads{display:none}#reads.on{display:block}
 #reads iframe{display:block;width:100%;border:0;background:var(--paper)}
+.rdfs{background:none;border:1px solid var(--gilt2);color:var(--gilt2);border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;cursor:pointer}
+.rd.full{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--night2)}.rd.full iframe{flex:1;height:auto!important}
 .rdbar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--night2);color:#f3e2f2;font-size:14px;flex-wrap:wrap}
 .uprog{height:4px;background:rgba(255,255,255,.08)}.uprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gilt),var(--gilt2));transition:width .6s}
 nav.tabs button.dn::after{content:' ✓';color:#8fd19e;font-weight:800}
@@ -314,7 +316,7 @@ function tabs(){
   $$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.s));
   if(window.WB){const u=()=>{const n=WB.count(),t=WB.todo();$('#wbTab').textContent=n?`📒 Sổ từ · ${t}/${n}`:'📒 Sổ từ'};u();WB.onChange(u)}
 }
-function go(id,push=true){
+function go(id,push=true){$$('.rd.full').forEach(rd=>rdFull(rd,false));
   if(id==='wb'){if(window.WB)WB.open();return}
   const s=SECS.find(x=>x.id===id);
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
@@ -358,9 +360,15 @@ function home(){
 function linkPage(s){
   $('#app').hidden=true;const R=$('#reads');R.classList.add('on');
   let f=$(`#rd-${s.id}`);
-  if(!f){R.insertAdjacentHTML('beforeend',`<div id="rd-${s.id}" class="rd"><div class="rdbar"><span><span class="note" style="color:#e9c9e6">${esc(s.pages)}</span> · <b>${esc(s.title)}</b> · <span class="rdp" data-s="${s.id}"></span></span><a href="${s.href}" target="_blank" rel="noopener" style="color:var(--gilt2);font-size:13px">Mở toàn màn hình ↗</a></div><iframe src="${s.href}${window.__VIEW?'?view=1':''}" title="${esc(s.title)}" allow="autoplay; microphone"></iframe></div>`);f=$(`#rd-${s.id}`)}
+  if(!f){R.insertAdjacentHTML('beforeend',`<div id="rd-${s.id}" class="rd"><div class="rdbar"><span><span class="note" style="color:#e9c9e6">${esc(s.pages)}</span> · <b>${esc(s.title)}</b> · <span class="rdp" data-s="${s.id}"></span></span><button class="rdfs" type="button">⛶ Toàn màn hình</button></div><iframe src="${s.href}${window.__VIEW?'?view=1':''}" title="${esc(s.title)}" allow="autoplay; microphone"></iframe></div>`);f=$(`#rd-${s.id}`)}
   $$('#reads .rd').forEach(x=>x.hidden=x!==f);fitReads();
 }
+/* toàn màn hình ngay tại chỗ (không mở tab mới); máy không hỗ trợ fullscreen (iPhone) thì phủ kín cửa sổ */
+function rdFull(rd,on){rd.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';const b=rd.querySelector('.rdfs');if(b)b.textContent=on?'✕ Thu nhỏ':'⛶ Toàn màn hình';
+  if(on){if(rd.requestFullscreen)rd.requestFullscreen().catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+document.addEventListener('click',e=>{const b=e.target.closest('.rdfs');if(b){const rd=b.closest('.rd');rdFull(rd,!rd.classList.contains('full'))}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$$('.rd.full').forEach(rd=>rdFull(rd,false))});
+addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rd.full').forEach(rd=>rdFull(rd,false))});
 function fitReads(){const h=$('header.top').getBoundingClientRect().height,bar=34;$$('#reads iframe').forEach(fr=>fr.style.height=Math.max(420,innerHeight-h-bar)+'px')}
 addEventListener('resize',fitReads);
 function section(s){
