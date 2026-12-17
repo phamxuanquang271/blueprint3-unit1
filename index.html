@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi">
-<head><script id="vchk">(function(){var V='20261213110625';window.__BUILD=V;
+<head><script id="vchk">(function(){var V='20261217151527';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1204,13 +1204,13 @@ if (window.__FB) {
     /* ---------- giao diện nhắc ---------- */
     var css = '#hwwT{position:fixed;left:50%;bottom:18px;transform:translate(-50%,150%);z-index:2147483646;width:min(460px,calc(100vw - 24px));background:#fff;color:#22201b;border-radius:14px;' +
       'box-shadow:0 12px 34px -8px rgba(20,40,36,.4);border-left:5px solid #f5b335;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}' +
-      '#hwwT.on{transform:translate(-50%,0)}#hwwT .i{font-size:24px;line-height:1}#hwwT b{display:block;font-size:15px}#hwwT p{margin:2px 0 0;color:#4a463e;font-size:13.5px}' +
+      '#hwwT.on{transform:translate(-50%,0)}#hwwT .i{font-size:24px;line-height:1}#hwwT .i img{width:48px;height:48px;object-fit:contain;display:block}#hwwT b{display:block;font-size:15px}#hwwT p{margin:2px 0 0;color:#4a463e;font-size:13.5px}' +
       '#hwwT .x{margin-left:auto;border:0;background:none;color:#8a8377;font-size:16px;cursor:pointer;padding:0 2px}' +
       '.hwwB{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:inherit}.hwwB button{font:inherit;font-weight:600;font-size:13.5px;border-radius:10px;border:1.5px solid #1f3b36;background:#1f3b36;color:#fff;padding:7px 13px;cursor:pointer}' +
       '.hwwB button.alt{background:#fff;color:#1f3b36}.hwwB button:disabled{opacity:.45;cursor:not-allowed}' +
       '#hwwD{position:fixed;inset:0;z-index:2147483646;background:rgba(20,40,36,.45);display:flex;align-items:center;justify-content:center;padding:20px;font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif}' +
       '#hwwD .bx{background:#fff;color:#22201b;border-radius:18px;padding:20px 20px 16px;max-width:360px;text-align:center;box-shadow:0 20px 50px -10px rgba(0,0,0,.4);justify-content:center}' +
-      '#hwwD .i{font-size:40px}#hwwD h4{font-size:19px;margin:4px 0 6px}#hwwD p{margin:0 0 14px;color:#4a463e}';
+      '#hwwD .i{font-size:40px}#hwwD .i img{width:110px;height:110px;object-fit:contain}#hwwD h4{font-size:19px;margin:4px 0 6px}#hwwD p{margin:0 0 14px;color:#4a463e}';
     css += css.slice(css.indexOf('#hwwD{')).replace(/#hwwD/g, '#hwwA');
     var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
     var MSG = {
@@ -1222,6 +1222,8 @@ if (window.__FB) {
         'Em đang bấm Đã thuộc rất nhanh. Những từ em chưa chắc, cứ bấm Chưa thuộc để gặp lại, không sao cả.', 'Em hiểu rồi']
     };
     var ON = { fast: 1, away: 1, flash: 1 };
+    var PIC = { fast: 'nhac-nhanh', away: 'nhac-tu-lam', flash: 'nhac-lat', ask: 'ngu-gat' };  // hình minh hoạ (site-homework/hinh)
+    function ic(k, e) { return PIC[k] ? '<img src="' + (window.__HINH||'https://phamxuanquang271.github.io/homework/hinh/') + PIC[k] + '.webp" alt="' + e + '" onerror="this.outerHTML=this.alt">' : e; }
     var shown = {}, lastNudge = 0, tT = 0;
     function close() { var t = document.getElementById('hwwT'); if (t) t.classList.remove('on'); var d = document.getElementById('hwwD'); if (d) d.remove(); }
     /* nudge(loại, {text, btns:[[nhãn, hàm]], force}) → true nếu đã hiện */
@@ -1236,14 +1238,14 @@ if (window.__FB) {
       var host = document.body || document.documentElement, el;
       if (lvl2) {
         el = document.createElement('div'); el.id = 'hwwD'; el.setAttribute('role', 'alertdialog');
-        el.innerHTML = '<div class="bx"><div class="i">' + m[0] + '</div><h4>' + m[1] + '</h4><p>' + text + '</p>' + bh + '</div>';
+        el.innerHTML = '<div class="bx"><div class="i">' + ic(k, m[0]) + '</div><h4>' + m[1] + '</h4><p>' + text + '</p>' + bh + '</div>';
         host.appendChild(el);
         if (m[5]) { var b0 = el.querySelector('[data-b="0"]'), lb = b0.textContent, c = m[5]; b0.disabled = true; b0.textContent = lb + ' (' + c + ')';
           var iv = setInterval(function () { c--; if (c <= 0) { clearInterval(iv); b0.disabled = false; b0.textContent = lb; } else b0.textContent = lb + ' (' + c + ')'; }, 1000); }
       } else {
         el = document.getElementById('hwwT'); if (!el) { el = document.createElement('div'); el.id = 'hwwT'; el.setAttribute('role', 'status'); host.appendChild(el); }
         el.className = '';
-        el.innerHTML = '<span class="i">' + m[0] + '</span><div><b>' + m[1] + '</b><p>' + text + '</p>' + bh + '</div><button class="x" data-x title="Đóng">✕</button>';
+        el.innerHTML = '<span class="i">' + ic(k, m[0]) + '</span><div><b>' + m[1] + '</b><p>' + text + '</p>' + bh + '</div><button class="x" data-x title="Đóng">✕</button>';
         void el.offsetWidth; el.classList.add('on'); clearTimeout(tT); if (!btns) tT = setTimeout(close, 8000);
       }
       el.onclick = function (e) {
@@ -1310,7 +1312,7 @@ if (window.__FB) {
     function ask(onYes) {
       var old = document.getElementById('hwwA'); if (old) old.remove();
       var el = document.createElement('div'); el.id = 'hwwA'; el.setAttribute('role', 'alertdialog');
-      el.innerHTML = '<div class="bx"><div class="i">💤</div><h4>Em còn đang học không?</h4><p>Đã 3 phút chưa thấy em thao tác trên bài. ' +
+      el.innerHTML = '<div class="bx"><div class="i">' + ic('ask', '💤') + '</div><h4>Em còn đang học không?</h4><p>Đã 3 phút chưa thấy em thao tác trên bài. ' +
         'Khi em không học, đồng hồ tạm dừng. Em vẫn đang đọc thì bấm nút dưới đây để tính giờ tiếp nhé.</p><div class="hwwB"><button data-y>Em đang học</button></div></div>';
       (document.body || document.documentElement).appendChild(el);
       var done = function () { if (el.parentNode) el.remove(); };
