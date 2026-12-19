@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><script id="vchk">(function(){var V='20261219192548';window.__BUILD=V;
+<html lang="vi"><head><script id="vchk">(function(){var V='20261219204336';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1733,15 +1733,12 @@ if(T&&T.wire){
 if(window.__VIEW||!window.__FB)return;
 
 /* ================= HỌC SINH ================= */
-let W=null,C='',uns=[],dlg=null,fr=null,D=null,away=false,live=false,S={},tok=0;
+let W=null,C='',uns=[],dlg=null,fr=null,D=null,live=false,S={},tok=0;
 const css=mk('style','',`#mrD{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#1d2a33;color:#fff;font:600 15px/1.35 system-ui,sans-serif;overflow:hidden}#mrD::backdrop{background:#1d2a33}
-#mrD .hd{height:48px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 14px}#mrD .hd i{width:10px;height:10px;border-radius:50%;background:#ff5a4d}#mrD .hd span{flex:1;min-width:0}#mrD button{font:inherit;border:0;border-radius:9px;background:#344754;color:#fff;padding:8px 14px;cursor:pointer;white-space:nowrap}
-#mrD button:focus-visible,#mrR:focus-visible{outline:3px solid #ffd34d;outline-offset:1px}#mrD .sg{position:absolute;overflow:hidden;background:#fff}#mrD iframe{border:0;display:block;transform-origin:0 0;pointer-events:none;background:#fff}
-#mrR{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:90;white-space:nowrap;background:#d7372b;color:#fff;border:0;border-radius:999px;padding:12px 22px;font:700 15.5px system-ui,sans-serif;box-shadow:0 6px 20px #0005;cursor:pointer}#mrR[hidden]{display:none}`);document.head.appendChild(css);
-const back=mk('button','','🖍 Thầy/cô đang chữa bài · Xem');back.id='mrR';back.type='button';back.hidden=true;document.body.appendChild(back);
-back.onclick=()=>{away=false;open()};
+#mrD .hd{height:48px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 14px}#mrD .hd i{width:10px;height:10px;border-radius:50%;background:#ff5a4d}#mrD .hd span{flex:1;min-width:0}
+#mrD .sg{position:absolute;overflow:hidden;background:#fff}#mrD iframe{border:0;display:block;transform-origin:0 0;pointer-events:none;background:#fff}`);document.head.appendChild(css);
 let IM=null;const imgs=()=>{if(!IM){IM={};document.querySelectorAll('img[src^="data:"]').forEach(i=>{const s=i.getAttribute('src');IM[imgKey(s)]=s})}return IM};
-function build(){dlg=mk('dialog','','<div class="hd"><i></i><span>Thầy/cô đang chữa bài</span><button type="button">Về bài của em</button></div><div class="sg"></div>');dlg.id='mrD';dlg.setAttribute('aria-label','Thầy/cô đang chữa bài');document.body.appendChild(dlg);
+function build(){dlg=mk('dialog','','<div class="hd"><i></i><span>Thầy/cô đang chữa bài</span></div><div class="sg"></div>');dlg.id='mrD';dlg.setAttribute('aria-label','Thầy/cô đang chữa bài');document.body.appendChild(dlg);
   fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-same-origin');fr.title='Màn hình của thầy/cô';fr.tabIndex=-1;dlg.querySelector('.sg').appendChild(fr);
   D=fr.contentDocument;D.open();D.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"></head><body><div id="mrT"></div><div id="mrO"></div></body></html>');D.close();
   document.querySelectorAll('style,link[rel=stylesheet]').forEach(s=>{const c=D.importNode(s,true);if(c.href)c.href=s.href;D.head.appendChild(c)});
@@ -1750,10 +1747,10 @@ function build(){dlg=mk('dialog','','<div class="hd"><i></i><span>Thầy/cô đa
   #mrP{position:absolute;left:0;top:0;width:30px;height:30px;will-change:transform;transform-origin:2px 1px;margin:-1px 0 0 -2px;transition:transform .07s linear;filter:drop-shadow(0 1px 2px #0007)}#mrP[hidden]{display:none}#mrP svg{display:block}#mrP:before{content:'';position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:#d7372b;opacity:0;transition:opacity .15s}#mrP.d:before{opacity:.35}
   ::highlight(thay){background:#ffcf33;color:#1d2a33}.mrA{outline:3px solid #d7372b!important;outline-offset:2px}`;D.head.appendChild(b);
   D.getElementById('mrO').innerHTML='<div id="mrS"></div><div id="mrP" hidden><svg width="30" height="30" viewBox="0 0 30 30"><path d="M2 1l0 21 5.6-5 3.7 8.6 4-1.7-3.7-8.5 7.6-.6z" fill="#d7372b" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>';
-  dlg.querySelector('button').onclick=leave;dlg.addEventListener('cancel',e=>{e.preventDefault();leave()});addEventListener('resize',size)}
-function leave(){away=true;if(dlg&&dlg.open)dlg.close();back.hidden=!live}
-function open(){if(!live||away||!S.page)return;if(!dlg)build();back.hidden=true;if(!dlg.open){if(document.activeElement)document.activeElement.blur();dlg.showModal();paint();size()}}
-function close(){live=false;away=false;S={};if(dlg&&dlg.open)dlg.close();back.hidden=true}
+  /* em không tự thoát được: chặn Esc; trình duyệt vẫn đóng (Esc hai lần, nút quay lại trên Android) thì mở lại ngay */
+  dlg.addEventListener('cancel',e=>e.preventDefault());dlg.addEventListener('keydown',e=>{if(e.key==='Escape')e.preventDefault()});dlg.addEventListener('close',()=>{if(live)open()});addEventListener('resize',size)}
+function open(){if(!live||!S.page)return;if(!dlg)build();if(!dlg.open){if(document.activeElement)document.activeElement.blur();dlg.showModal();paint();size()}}
+function close(){live=false;S={};if(dlg&&dlg.open)dlg.close()}
 function size(){const p=S.page;if(!dlg||!dlg.open||!p)return;const w=innerWidth,h=innerHeight-48,k=Math.min(w/p.W,h/p.H),s=dlg.querySelector('.sg');
   fr.style.width=p.w+'px';fr.style.height=p.H+'px';fr.style.transform=`scale(${k})`;s.style.width=p.W*k+'px';s.style.height=p.H*k+'px';s.style.left=(w-p.W*k)/2+'px';s.style.top=48+(h-p.H*k)/2+'px';size.k=k;scroll();marks();point()}
 /* chỉ sửa chỗ khác nhau, để hình không nháy */
