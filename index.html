@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><script id="vchk">(function(){var V='20261219222423';window.__BUILD=V;
+<html lang="vi"><head><script id="vchk">(function(){var V='20261219233601';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -825,7 +825,7 @@ show(LID.includes(location.hash.slice(1))?location.hash.slice(1):LID[0]);
    ====================================================================== */
 (function(){
 const CFG=window.__WB||{};if(!CFG.key)return;
-const KEY=CFG.key,TCH=()=>window.__TCH||null,VIEW=!!window.__VIEW&&!/[?&]teach=/.test(location.search),HUB=CFG.hub||null;   // TCH (kit/teach.js): giáo viên thêm từ cho cả lớp {has(w), add(p)→Promise}
+const KEY=CFG.key,TCH=()=>window.__TCH||null,VIEW=!!window.__VIEW&&!/[?&]teach=/.test(location.search),HUB=CFG.hub||null;   // TCH (kit/teach.js): giáo viên thêm từ cho cả lớp {has(w), get(w)→nghĩa đã lưu, add(p)→Promise}; chỉ ở đây mới có nút Sửa nghĩa
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/[^a-z0-9' -]+/g,' ').replace(/\s+/g,' ').trim();
@@ -887,6 +887,7 @@ const css=document.createElement('style');css.textContent=`
 #wbDict .wdLoad{color:#7a6a50;font-size:14px;padding:6px 0}
 #wbDict .wdF{display:flex;gap:8px;padding:0 14px 12px}#wbDict .wdF .wbBtn{flex:1}
 #wbDict .wdF .have{flex:1;text-align:center;font:700 14px/1 system-ui,sans-serif;color:#3e8e5e;padding:11px 0;background:#e8f4ec;border-radius:9px}
+#wbDict .wdF .ed{flex:none;background:#fff;color:#1f3b36;border:1px solid #d8d0c0}#wbDict form{padding:12px 14px;display:grid;gap:8px;max-height:60vh;overflow:auto}#wbDict form label{display:grid;gap:3px;font-size:13px;color:#5a5448}#wbDict form input,#wbDict form textarea{font:15px/1.4 system-ui,sans-serif;padding:7px 9px;border:1px solid #b9b09c;border-radius:8px;color:#1d2321;background:#fff;width:100%;box-sizing:border-box;resize:vertical}#wbDict form .r{display:flex;gap:8px;position:sticky;bottom:-12px;background:#fff;padding:8px 0 12px;margin-bottom:-12px}#wbDict form .r .wbBtn{flex:1}#wbDict form .er{color:#b3271a;font-size:13.5px;margin:0}#wbDict form .er:empty{display:none}
 @media(max-width:560px){#wbDict{left:10px!important;right:10px;width:auto;top:auto!important;bottom:10px}}
 `;document.head.appendChild(css);
 
@@ -991,28 +992,37 @@ function dict(p,rect){
   if(VIEW||!p||!p.w)return;
   const w=p.w.trim(),seq=++DSEQ;
   if(!DC){DC=document.createElement('div');DC.id='wbDict';DC.setAttribute('role','dialog');DC.setAttribute('aria-label','Tra từ');document.body.appendChild(DC);
-    addEventListener('keydown',e=>{if(e.key==='Escape'&&DC&&!DC.hidden){DC.hidden=true;if(HUB)e.stopImmediatePropagation()}},!!HUB);   // Góc học: Esc chỉ đóng thẻ nghĩa, không đóng lượt học
-    document.addEventListener('pointerdown',e=>{if(DC&&!DC.hidden&&!DC.contains(e.target)&&e.target.id!=='wbChip')DC.hidden=true},true)}
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&DC&&!DC.hidden){delete DC.dataset.ed;DC.hidden=true;if(HUB)e.stopImmediatePropagation()}},!!HUB);   // Góc học: Esc chỉ đóng thẻ nghĩa, không đóng lượt học
+    document.addEventListener('pointerdown',e=>{if(DC&&!DC.hidden&&!DC.dataset.ed&&!DC.contains(e.target)&&e.target.id!=='wbChip')DC.hidden=true},true)}
   const hb=document.getElementById('hlBar');if(hb)hb.hidden=true;
-  let m=HUB?HUB.find(w):fromReading(w)||fromUnit(w),done='';let from=m?'Từ vựng của bài':'';
+  const T0=TCH(),gv=HUB?null:T0&&T0.get?T0.get(w):(load().items.find(x=>x.id===norm(w)&&x.m&&x.m.gv)||{}).m;   // nghĩa thầy/cô đã ghi cho lớp
+  let m=gv||(HUB?HUB.find(w):fromReading(w)||fromUnit(w)),done='';let from=gv?(T0?'Nghĩa đã lưu cho lớp':'Nghĩa thầy/cô ghi'):m?'Từ vựng của bài':'';
   if(!m){const c=cGet(cKey(w,p.ctx||p.hint));if(c){m=c;from=p.ctx||p.hint?'Nghĩa theo câu này':'Nghĩa thông dụng'}}
-  let draw=()=>{if(seq!==DSEQ)return;const T=TCH(),have=HUB?!!done:T?T.has(w):api.has(w);
+  let draw=()=>{if(seq!==DSEQ||DC.dataset.ed)return;const T=TCH(),have=HUB?!!done:T?T.has(w):api.has(w);
     DC.innerHTML=`<div class="wdH"><b>${esc(w)}</b><span class="ipa">${esc((m&&m.ipa)||'')}</span><span class="sp"></span><button type="button" data-a="say" title="Nghe phát âm">🔊</button><button type="button" data-a="x" title="Đóng">✕</button></div>
       <div class="wdB">${m?`<div class="wdTag">${m.pos?`<b>${esc(m.pos)}</b>`:''}${esc(from)}</div><div class="wdVi">${esc(m.vi)}</div>${m.en?`<div class="wdEn">${esc(m.en)}</div>`:''}${m.ex?`<div class="wdEx">${esc(m.ex)}${m.exVi?`<i>${esc(m.exVi)}</i>`:''}</div>`:''}`
         :`<div class="wdLoad">${DC.dataset.fail?'Chưa tra được nghĩa (mạng yếu?). Thử lại sau nhé.':(p.ctx||p.hint?'Đang tra nghĩa theo câu…':'Đang tra nghĩa…')}</div>`}</div>
-      <div class="wdF">${have?`<div class="have">${esc(done||(T?'✓ Đã thêm cho cả lớp':'✓ Đã có trong sổ từ'))}</div>`:`<button class="wbBtn" type="button" data-a="add" ${(HUB||T)&&!m&&!DC.dataset.fail?'disabled':''}>${T?'＋ Thêm vào sổ từ của lớp':'＋ Thêm vào sổ từ'}</button>`}</div>`;
+      <div class="wdF">${have?`<div class="have">${esc(done||(T?'✓ Đã thêm cho cả lớp':'✓ Đã có trong sổ từ'))}</div>`:`<button class="wbBtn" type="button" data-a="add" ${(HUB||T)&&!m&&!DC.dataset.fail?'disabled':''}>${T?'＋ Thêm vào sổ từ của lớp':'＋ Thêm vào sổ từ'}</button>`}${T?'<button class="wbBtn ed" type="button" data-a="ed">✎ Sửa nghĩa</button>':''}</div>`;
+    const eb=DC.querySelector('[data-a=ed]');if(eb)eb.onclick=()=>edit(T);
     DC.querySelector('[data-a=x]').onclick=()=>{DC.hidden=true};
     const sb=DC.querySelector('[data-a=say]');sb.onclick=()=>HUB?HUB.say(w,m):speak({w,m},sb);if(!HUB)voice();
     const ad=DC.querySelector('[data-a=add]');if(ad)ad.onclick=T?async()=>{ad.disabled=true;ad.textContent='Đang lưu…';try{await T.add({...p,w,m:m&&m.vi?m:null});prep({w,m})}catch(e){toast(e.message==='Chưa chọn lớp'?'Chọn lớp ở bảng kết quả trước đã.':'Chưa lưu được (kiểm tra mạng).')}draw()}:HUB?async()=>{ad.disabled=true;ad.textContent='Đang lưu…';try{done=await HUB.add({...p,w,m:m&&m.vi?m:null});if(window.SFX)SFX.play('pop')}catch(e){toast('Chưa lưu được (kiểm tra mạng).')}draw()}:()=>{add({w,ctx:p.ctx||'',src:p.src||'',m:m&&m.vi?m:null});draw()};
   };
+  /* giáo viên sửa nghĩa: lưu thẳng vào sổ từ của lớp; em đã nhận từ này thì nghĩa trong sổ của em đổi theo */
+  function edit(T){DC.dataset.ed=1;const v=m||{},F=[['vi','Nghĩa tiếng Việt',2],['pos','Từ loại',0],['en','Giải thích tiếng Anh',1],['ex','Câu ví dụ',1],['exVi','Dịch câu ví dụ',1]];
+    DC.innerHTML=`<div class="wdH"><b>${esc(w)}</b><span class="sp"></span></div><form>${F.map(([k,l,n])=>`<label>${l}${n?`<textarea name="${k}" rows="${k==='vi'?2:n}" maxlength="400">${esc(v[k]||'')}</textarea>`:`<input name="${k}" maxlength="30" autocomplete="off" value="${esc(v[k]||'')}">`}</label>`).join('')}<p class="er" role="alert"></p><div class="r"><button class="wbBtn" type="submit">Lưu cho lớp</button><button class="wbBtn alt" type="button">Huỷ</button></div></form>`;
+    const f=DC.querySelector('form'),er=f.querySelector('.er'),ok=f.querySelector('[type=submit]');f.querySelector('.alt').onclick=()=>{delete DC.dataset.ed;draw()};place();f.elements.vi.focus();
+    f.onsubmit=async e=>{e.preventDefault();const n={ipa:v.ipa||'',gv:1};F.forEach(([k])=>n[k]=f.elements[k].value.replace(/\s+/g,' ').trim());if(!n.vi){er.textContent='Hãy ghi nghĩa tiếng Việt.';f.elements.vi.focus();return}
+      ok.disabled=true;ok.textContent='Đang lưu…';er.textContent='';try{await T.add({...p,w,m:n,ed:1})}catch(x){ok.disabled=false;ok.textContent='Lưu cho lớp';er.textContent=x.message==='Chưa chọn lớp'?'Chọn lớp ở bảng kết quả trước đã.':'Chưa lưu được. Kiểm tra mạng rồi bấm lại.';return}
+      if(seq!==DSEQ)return;m=n;from='Nghĩa đã lưu cho lớp';delete DC.dataset.ed;draw();prep({w,m:n})}}
   // vị trí: dưới chỗ bôi / nút; không đủ chỗ thì lên trên; không tràn màn hình
   const r=rect||{left:innerWidth/2-180,top:80,bottom:80,width:360};
   const place=()=>{if(seq!==DSEQ||innerWidth<=560)return;const h=DC.offsetHeight||220,W=DC.offsetWidth||360;
     let top=r.bottom+8;if(top+h>innerHeight-8)top=r.top-h-8;if(top<8)top=Math.max(8,innerHeight-h-8);
     DC.style.top=top+'px';DC.style.left=Math.max(10,Math.min(innerWidth-W-10,r.left+(r.width||0)/2-W/2))+'px'};
   const draw0=draw;draw=()=>{draw0();place()};
-  delete DC.dataset.fail;DC.hidden=false;draw();
-  if(!m)aiMean(w,p.ctx||p.hint).then(x=>{if(seq!==DSEQ)return;if(x){m=x;from=p.ctx||p.hint?'Nghĩa theo câu này':'Nghĩa thông dụng';cSet(cKey(w,p.ctx||p.hint),x)}else DC.dataset.fail=1;draw()});
+  delete DC.dataset.fail;delete DC.dataset.ed;DC.hidden=false;draw();
+  if(!m)aiMean(w,p.ctx||p.hint).then(x=>{if(seq!==DSEQ)return;if(x){if(m)return;m=x;from=p.ctx||p.hint?'Nghĩa theo câu này':'Nghĩa thông dụng';cSet(cKey(w,p.ctx||p.hint),x);const f=DC.dataset.ed&&DC.querySelector('form');if(f)['vi','pos','en','ex','exVi'].forEach(k=>{const i=f.elements[k];if(i&&!i.value)i.value=x[k]||''})}else DC.dataset.fail=1;draw()});
 }
 function fillMissing(){load().items.filter(x=>!x.m).slice(0,8).forEach(x=>lookup(x.id))}
 
@@ -1102,7 +1112,9 @@ function showCard(){
   if(!x.m)lookup(x.id);
 }
 
-const api={open,review,close,add,dict,okPhrase,has:w=>!!load().items.find(x=>x.id===norm(w)),count:()=>load().items.length,todo:()=>load().items.filter(x=>!x.k).length,
+/* thầy/cô sửa nghĩa của từ đã nằm trong sổ */
+function setM(id,m){const d=load(),x=d.items.find(y=>y.id===id);if(!x)return false;x.m=m;save(d);if(PANEL&&!PANEL.hidden&&!FC)renderList();return true}
+const api={open,review,close,add,dict,okPhrase,setM,has:w=>!!load().items.find(x=>x.id===norm(w)),count:()=>load().items.length,todo:()=>load().items.filter(x=>!x.k).length,
   items:()=>load().items,onChange:f=>subs.push(f)};
 window.WB=api;
 
@@ -1330,7 +1342,8 @@ welcome(false);
    Đọc hw_board/c_<MÃ>: live = {on,u,at,go:{l,q,n,t,auto}} (thầy/cô mời tới khối thứ q của phần l, xem SPOT ở teach.js) · words = từ thầy/cô thêm cho lớp.
    Đang trong buổi học thì báo cho thầy/cô biết em còn ở trang này không: live_progress/<uid>.data = {s:'on'|'blur'|'off'|'end', since, at, n, sum, log, sid, u}
    (off = tab bị ẩn hoặc chuyển tab; blur = tab vẫn hiện nhưng đang bấm ở cửa sổ khác, ví dụ Zoom). Ngoài buổi học không ghi gì.
-   Từ của lớp được chép vào sổ từ của em đúng một lần (PFX+'wgot' = các từ đã nhận), em xoá đi thì không tự thêm lại. */
+   Từ của lớp được chép vào sổ từ của em đúng một lần (PFX+'wgot' = các từ đã nhận), em xoá đi thì không tự thêm lại.
+   Thầy/cô sửa nghĩa (words[].ed = mốc giờ): nghĩa trong sổ của em đổi theo; wgot giữ mốc đã nhận. */
 (function(){
 if(window.__VIEW||!window.__FB)return;
 const U=window.__HWLESSON;let un=null,unR=null,uid='',typed=0,cls='';
@@ -1348,9 +1361,9 @@ function jump(g){if(typeof LES==='undefined')return jumpOld(g);window.__LVJ=1;sh
   const y=e.previousElementSibling&&e.previousElementSibling.matches('.sb,.sh')?e.previousElementSibling:e;scrollTo({top:y.getBoundingClientRect().top+scrollY-70,behavior:'smooth'});
   e.classList.add('lvHit');setTimeout(()=>e.classList.remove('lvHit'),3500)}
 async function words(list){const L=(list||[]).filter(w=>w&&w.id&&w.w&&w.u===U);if(!L.length||!window.WB)return;
-  const got=()=>store.get('wgot')||{};if(L.every(w=>got()[w.id]))return;
-  const r=await syncNow();if(!r||!r.ok)return;const g=got(),nw=L.filter(w=>!g[w.id]);if(!nw.length)return;
-  nw.forEach(w=>{WB.add({w:w.w,ctx:w.ctx||'',src:w.src||'Từ thầy/cô thêm',m:w.m||null,quiet:true});g[w.id]=1});store.set('wgot',g);
+  const got=()=>store.get('wgot')||{};const has=(g,w)=>g[w.id]>=(w.ed||1);if(L.every(w=>has(got(),w)))return;
+  const r=await syncNow();if(!r||!r.ok)return;const g=got(),up=L.filter(w=>g[w.id]&&!has(g,w)),nw=L.filter(w=>!g[w.id]);let ch=0;up.forEach(w=>{if(WB.setM(w.id,w.m))ch++;g[w.id]=w.ed});if(up.length)store.set('wgot',g);if(ch&&!nw.length)say(`📒 Thầy/cô vừa sửa nghĩa: ${up.map(w=>w.w).slice(0,3).join(', ')}`,()=>WB.open(),7000);if(!nw.length)return;
+  nw.forEach(w=>{WB.add({w:w.w,ctx:w.ctx||'',src:w.src||'Từ thầy/cô thêm',m:w.m||null,quiet:true});if(w.ed)WB.setM(w.id,w.m);g[w.id]=w.ed||1});store.set('wgot',g);
   say(`📒 Thầy/cô vừa thêm vào sổ từ: ${nw.map(w=>w.w).slice(0,4).join(', ')}${nw.length>4?'…':''}`,()=>WB.open(),7000)}
 /* ---------- có mặt ở trang ---------- */
 let B=null,LD=null,gone=false;const BK2=()=>'lvb:'+U+uid;
@@ -1550,7 +1563,7 @@ function paintP(){if(!panel.firstChild||panel.dataset.s!==CODE+'|'+STU.map(s=>s.
   q1('.tV').innerHTML=STU.length?`<span>Trên slide:</span>${[['','Trang trống'],...STU.map(s=>[s.id,'Bài của '+s.short])].map(([id,t])=>`<button data-v="${id}" class="${VW===id?'on':''}">${esc(t)}</button>`).join('')}`:'';
   const ta=q1('.ed textarea');if(ta&&panel.ownerDocument.activeElement===ta&&ED){paintP.w=1}else q1('.tS').innerHTML=STU.length?STU.map(block).join(''):CLASS?'<p>Lớp này chưa có học viên.</p>':'<p>Chọn lớp để xem bài làm.</p>';
   const W=((CLASS&&CLASS.words)||[]).filter(w=>w.u===U).slice().reverse();
-  q1('.tW').innerHTML=(W.length?`<ul>${W.slice(0,30).map(w=>`<li><b>${esc(w.w)}</b> ${esc((w.m&&w.m.vi)||'')}<button data-x="${esc(w.id)}" aria-label="Bỏ từ ${esc(w.w)}">×</button></li>`).join('')}</ul>`:'')+STU.map(s=>{const a=((jp(s.d[PFX+'wb'])||{}).items||[]).filter(x=>!W.some(w=>w.id===x.id));return a.length?`<p class="own">${esc(s.short)} tự lưu: ${a.slice(-15).map(x=>esc(x.w)).join(', ')}</p>`:''}).join('')}
+  q1('.tW').innerHTML=(W.length?`<ul>${W.slice(0,30).map(w=>`<li><button type="button" class="wo" data-w="${esc(w.w)}" title="Xem, sửa nghĩa"><b>${esc(w.w)}</b> ${esc((w.m&&w.m.vi)||'')}</button><button data-x="${esc(w.id)}" aria-label="Bỏ từ ${esc(w.w)}">×</button></li>`).join('')}</ul>`:'')+STU.map(s=>{const a=((jp(s.d[PFX+'wb'])||{}).items||[]).filter(x=>!W.some(w=>w.id===x.id));return a.length?`<p class="own">${esc(s.short)} tự lưu: ${a.slice(-15).map(x=>esc(x.w)).join(', ')}</p>`:''}).join('')}
 function frame(){panel.dataset.s=CODE+'|'+STU.map(s=>s.id);
   panel.innerHTML=`<div class="hd"><select data-c aria-label="Chọn lớp"><option value="">Chọn lớp…</option>${CLSS.map(c=>`<option value="${esc(c.code)}" ${c.code===CODE?'selected':''}>${esc(c.name||c.code)}</option>`).join('')}</select><button data-p="pop">${pop?'⧉ Gộp lại':'⧉ Tách ra'}</button><button data-p="hide" ${pop?'hidden':''} title="Phím H">🙈 Ẩn</button></div>
    <div class="goB"><button data-p="call">📍 Đưa học viên tới bài này</button><label><input type="checkbox" data-p="auto" ${auto?'checked':''}> Tự đưa theo mỗi khi chuyển slide</label><label><input type="checkbox" data-p="bell" ${bell?'checked':''}> Kêu chuông khi học viên rời tab</label><p class="msg" role="status"></p></div>
@@ -1591,8 +1604,10 @@ setInterval(()=>{if(CODE&&CLASS)live().catch(()=>{})},24e4);
 async function call(a){if(!CODE||!CLASS)return msg('Chọn lớp trước đã.');const s=S(),n=Date.now();
   try{await live({go:{l:s.l,q:s.x??0,e:s.e||'',n,t:LN(s.l)+' · '+s.t,auto:!!a}});if(!a)msg('✓ Đã mời. Trang của em (đang mở) tự chuyển tới bài này.')}catch(e){msg('Chưa gửi được, kiểm tra mạng rồi bấm lại.')}}
 const T=window.__TCH={tok:()=>AU.currentUser.getIdToken(),wire:()=>({code:CODE,ok:!!(CODE&&CLASS),sid:SID}),msg:(t,a)=>{msg(t);if(a&&(!open||pop))alert(t)},has:w=>!!((CLASS&&CLASS.words)||[]).find(x=>x.u===U&&x.id===nid(w)),
-  async add(p){if(!CLASS)throw new Error('Chưa chọn lớp');const id=nid(p.w),s=await F.getDoc(D('c_'+CODE)),l=((s.data()||{}).words||[]).filter(x=>!(x.u===U&&x.id===id));
-    l.push({id,w:p.w,ctx:p.ctx||'',src:'Thầy/cô thêm · '+LN(S().l),at:Date.now(),u:U,m:p.m?{pos:p.m.pos||'',ipa:p.m.ipa||'',vi:p.m.vi||'',en:p.m.en||'',ex:p.m.ex||'',exVi:p.m.exVi||''}:null});
+  get:w=>{const x=((CLASS&&CLASS.words)||[]).find(x=>x.u===U&&x.id===nid(w));return x&&x.m&&x.m.vi?x.m:null},
+  /* ed: nghĩa do thầy/cô tự sửa → mốc giờ ed để máy em biết mà cập nhật */
+  async add(p){if(!CLASS)throw new Error('Chưa chọn lớp');const id=nid(p.w),s=await F.getDoc(D('c_'+CODE)),a=(s.data()||{}).words||[],o=a.find(x=>x.u===U&&x.id===id),l=a.filter(x=>!(x.u===U&&x.id===id));
+    l.push({id,w:p.w,ctx:p.ctx||(o&&o.ctx)||'',src:(o&&o.src)||'Thầy/cô thêm · '+LN(S().l),at:(o&&o.at)||Date.now(),u:U,...(p.ed?{ed:Date.now()}:{}),m:p.m?{...(p.m.gv?{gv:1}:{}),pos:p.m.pos||'',ipa:p.m.ipa||'',vi:p.m.vi||'',en:p.m.en||'',ex:p.m.ex||'',exVi:p.m.exVi||''}:null});
     CLASS.words=l.slice(-500);await F.updateDoc(D('c_'+CODE),{words:CLASS.words});paintP()}};
 function nid(w){return String(w).toLowerCase().replace(/[’‘`]/g,"'").replace(/[^a-z0-9' -]+/g,' ').replace(/\s+/g,' ').trim()}
 function join(code){if(unC)unC();unS.forEach(f=>f());unS=[];unC=null;if(VW)view('');
@@ -1633,6 +1648,7 @@ const hideP=()=>{if(pop){pop.focus();return}open=!open;ss('open',open);lay()};
 const next=()=>{const k=todo()[0];if(k){reveal(k);if(OLD){const[x,n]=SPL(k),q=$(`#it-${x}-${n}`)||$(`#c-${x}-${n}`);if(q)q.scrollIntoView({block:'nearest'});return}const e=FBK[k].hidden?EL[GR[k][0]][0]:FBK[k];e.scrollIntoView({block:'nearest'})}};
 panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||gvClick(b))return;const d=b.dataset;
   if(d.v!==undefined)view(d.v);else if(d.p==='hide')hideP();else if(d.p==='pop')popOut();else if(d.p==='call')call();
+  else if(d.w){WB.dict({w:d.w,ctx:''},{left:Math.max(20,innerWidth-(open&&!pop?720:380)),top:120,bottom:120,width:0});if(pop)window.focus()}
   else if(d.x){CLASS.words=CLASS.words.filter(w=>!(w.u===U&&w.id===d.x));F.updateDoc(D('c_'+CODE),{words:CLASS.words});paintP()}});
 panel.addEventListener('input',e=>{if(ED&&e.target.matches('.ed textarea'))ED.note=e.target.value});
 panel.addEventListener('focusout',e=>{if(e.target.matches('.ed textarea'))setTimeout(()=>{if(paintP.w){paintP.w=0;paintP()}},250)});
@@ -1677,7 +1693,7 @@ body.tch #app{max-width:none;margin:0;padding:18px 34px 24px;box-sizing:border-b
 #tP .sc{margin:2px 0 6px}#tP .sc b{font-size:22px}#tP .sc em{font-style:normal;color:#0077a8}#tP .cp div{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#tP .cp i{font-style:normal;font-weight:700;font-size:13px;min-width:26px;text-align:center;padding:3px 6px;border-radius:6px;background:#e2eaee;color:#5c6f7b}
 #tP .cp .y{background:#1f8a4c;color:#fff}#tP .cp .n{background:#c7362b;color:#fff}#tP .cp .w{background:#cfe9f6;color:#00587f}#tP .cp .fx{box-shadow:inset 0 0 0 2px #ffd34d}
 #tP ul{margin:4px 0 6px;padding:0;list-style:none}#tP li{margin-bottom:4px;overflow-wrap:anywhere}#tP li s{color:#b3362d;text-decoration-thickness:1px}#tP li span{color:#176b3a;font-weight:600}#tP .wk li{color:#00587f}#tP .al{margin:4px 0 0;font-size:13px;color:#5c6f7b}#tP .er{color:#b3362d}
-#tP .wd{padding-top:12px}#tP form{display:flex;gap:6px;margin:8px 0}#tP form input{flex:1;min-width:0;font:15px system-ui,sans-serif;padding:7px 9px;border:1px solid #b7c8d2;border-radius:8px}#tP .tW li{display:flex;gap:6px;align-items:baseline}#tP .tW li button{margin-left:auto;border:0;background:none;font-size:17px;padding:0 6px}#tP .own{font-size:13px;color:#5c6f7b;margin:4px 0}
+#tP .wd{padding-top:12px}#tP form{display:flex;gap:6px;margin:8px 0}#tP form input{flex:1;min-width:0;font:15px system-ui,sans-serif;padding:7px 9px;border:1px solid #b7c8d2;border-radius:8px}#tP .tW li{display:flex;gap:6px;align-items:baseline}#tP .tW li button{margin-left:auto;border:0;background:none;font-size:17px;padding:0 6px}#tP .tW li .wo{margin:0;padding:2px 4px;border:0;background:none;font:14.5px/1.4 system-ui,sans-serif;color:#1d2a33;text-align:left;white-space:normal;border-radius:6px}#tP .tW li .wo:hover{background:#e2eaee}#tP .own{font-size:13px;color:#5c6f7b;margin:4px 0}
 #tG{position:fixed;inset:0;z-index:99;background:#f6f9fa;display:grid;place-items:center;text-align:center;font:17px/1.5 system-ui,sans-serif;padding:20px}#tG[hidden]{display:none}#tG a{display:inline-block;background:#0077a8;color:#fff;border-radius:10px;padding:10px 20px;text-decoration:none;font-weight:700}
 @media(max-width:1250px){#tB select{max-width:190px}#tB button{padding:9px 10px;font-size:13.5px}}
 @media(max-width:760px){#tB{overflow-x:auto}#tB>i{display:none}body.tN #tP{width:100%;top:50%;border-top:3px solid #0077a8}}`;
