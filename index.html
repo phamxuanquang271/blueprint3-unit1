@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><script id="vchk">(function(){var V='20261219141444';window.__BUILD=V;
+<html lang="vi"><head><script id="vchk">(function(){var V='20261219142130';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1304,7 +1304,7 @@ renderAcct();
 welcome(false);
 </script>
 <script>/* HỌC SINH: nối với buổi học của lớp (trang giáo viên mở bằng ?teach=<MÃ LỚP>, kit/teach.js). Chèn sau account.js.
-   Đọc hw_board/c_<MÃ>: live = {on,u,at,go:{l,x,n,t,auto}} (thầy/cô mời tới bài x của phần l) · words = từ thầy/cô thêm cho lớp.
+   Đọc hw_board/c_<MÃ>: live = {on,u,at,go:{l,q,n,t,auto}} (thầy/cô mời tới khối thứ q của phần l, xem SPOT ở teach.js) · words = từ thầy/cô thêm cho lớp.
    Đang trong buổi học thì báo cho thầy/cô biết em còn ở trang này không: live_progress/<uid>.data = {s:'on'|'blur'|'off'|'end', since, at, n, sum, log, sid, u}
    (off = tab bị ẩn hoặc chuyển tab; blur = tab vẫn hiện nhưng đang bấm ở cửa sổ khác, ví dụ Zoom). Ngoài buổi học không ghi gì.
    Từ của lớp được chép vào sổ từ của em đúng một lần (PFX+'wgot' = các từ đã nhận), em xoá đi thì không tự thêm lại. */
@@ -1317,8 +1317,8 @@ const say=(t,f,ms)=>{b.textContent=t;b.hidden=false;b.onclick=()=>{b.hidden=true
 addEventListener('input',()=>typed=Date.now(),true);
 /* đang học cùng thầy/cô: ngừng gõ 0,7 giây là gửi bài */
 syncSoon=function(){clearTimeout(syncT);syncT=setTimeout(syncNow,window.__LIVE?700:2500)};
-function jump(g){show(g.l);const sec=LES.find(x=>x.dataset.l===g.l),e=sec&&sec.children[g.x];if(!e)return;
-  const y=e.previousElementSibling&&e.previousElementSibling.matches('.sb')?e.previousElementSibling:e;scrollTo({top:y.getBoundingClientRect().top+scrollY-70,behavior:'smooth'});
+function jump(g){show(g.l);const sec=LES.find(x=>x.dataset.l===g.l),e=sec&&[...sec.querySelectorAll('.ex,.gbox,.side,.cream,.hero')][g.q];if(!e)return;
+  const y=e.previousElementSibling&&e.previousElementSibling.matches('.sb,.sh')?e.previousElementSibling:e;scrollTo({top:y.getBoundingClientRect().top+scrollY-70,behavior:'smooth'});
   e.classList.add('lvHit');setTimeout(()=>e.classList.remove('lvHit'),3500)}
 async function words(list){const L=(list||[]).filter(w=>w&&w.id&&w.w&&w.u===U);if(!L.length||!window.WB)return;
   const got=()=>store.get('wgot')||{};if(L.every(w=>got()[w.id]))return;
@@ -1362,8 +1362,19 @@ const rev={},D=id=>F.doc(db,'hw_board',id);
 
 /* ---------- chia slide ---------- */
 const DECK=[];
-LES.forEach(sec=>{const l=sec.dataset.l;let pend=[],sb=null,used=true,n0;const kids=[...sec.children];
-  const add=(els,main,t)=>{const s={l,els:[...pend,...els],x:kids.indexOf(main),t};pend=[];DECK.push(s);return s};
+/* vị trí một bài trong phần, giống nhau ở máy giáo viên và máy học viên (kit/live.js dùng cùng danh sách) */
+const SPOT=sec=>[...sec.querySelectorAll('.ex,.gbox,.side,.cream,.hero')];
+const CFGS=window.__SLIDES;   // trang khai sẵn slide (Roadmap: kit/game-src/rm1/lw/slides.js); không có thì tự chia theo thanh mục
+if(CFGS)LES.forEach(sec=>{const l=sec.dataset.l,leaf=$$('.col>*',sec);
+  (CFGS[l]||[]).forEach(([t,tk],i)=>{const els=new Set();
+    tk.split(' ').forEach(x=>{const f=x[0]==='.'?leaf.filter(e=>e.matches(x)):x[0]==='#'?leaf.filter(e=>e.matches('.ex')&&e.querySelector('.en')&&e.querySelector('.en').textContent.trim()===x.slice(1)):leaf.filter(e=>Object.keys(GR).some(k=>k.startsWith(x+':')&&e.contains(EL[GR[k][0]][0])));
+      if(!f.length)console.warn('slide thiếu phần',l,x);f.forEach(e=>els.add(e))});
+    const main=[...els].find(e=>e.matches('.ex'));
+    for(let p=main;p;p=p.previousElementSibling)if(p.matches('.sh')){els.add(p);break}
+    if(!i)els.add(sec.querySelector('.lh'));
+    DECK.push({l,els:[...els],x:SPOT(sec).indexOf(main),t})})});
+else LES.forEach(sec=>{const l=sec.dataset.l;let pend=[],sb=null,used=true,n0;const kids=[...sec.children];
+  const add=(els,main,t)=>{const s={l,els:[...pend,...els],x:SPOT(sec).indexOf(main),t};pend=[];DECK.push(s);return s};
   const tt=e=>{const c=e.cloneNode(true);$$('button,.vi',c).forEach(x=>x.remove());const b=c.querySelector('b');return ((b&&c.firstElementChild===b?b.textContent+'. ':'')+c.textContent.slice(b&&c.firstElementChild===b?b.textContent.length:0)).replace(/\s+/g,' ').trim()};
   let wb='';
   for(const e of kids){
@@ -1403,11 +1414,13 @@ function cover(){const ks=S().ks;ks.forEach(k=>delete rev[VW+k]);if(VW)apply();e
 
 /* ---------- slide ---------- */
 function fit(){const p=$('#pg');p.style.zoom=1;p.style.minHeight='';const W=innerWidth-(open&&!pop?340:0),H=innerHeight-56-($('#pl').classList.contains('on')?58:0);if(W<760){p.style.width='';return}
-  let lo=.72,hi=Math.max(1,W/780);const ok=z=>{p.style.zoom=z;p.style.width=W/z+'px';return p.scrollHeight*z<=H};
+  let lo=.72,hi=Math.max(1,W/(p.querySelector('.les.on>.cols:not(.tOff):not(.t1)')?1060:780));const ok=z=>{p.style.zoom=z;p.style.width=W/z+'px';return p.scrollHeight*z<=H};
   if(ok(hi))lo=hi;else if(ok(lo)||(lo=.9,0))for(let i=0;i<7;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m}
   p.style.zoom=lo;p.style.width=W/lo+'px';p.style.minHeight=H/lo+'px'}
 function slide(i,keep){if(!DECK[i])return;I=i;ss('i:'+U,i);const s=S();if(cur!==s.l)show(s.l,true);
-  [...LES.find(x=>x.dataset.l===s.l).children].forEach(e=>e.classList.toggle('tOff',!s.els.includes(e)));
+  const sec=LES.find(x=>x.dataset.l===s.l),vis=e=>s.els.includes(e)||s.els.some(x=>e.contains(x));
+  [...sec.children,...$$('.cols>.col,.col>*',sec)].forEach(e=>{let r=e;while(r.matches('.fbs')&&r.previousElementSibling)r=r.previousElementSibling;e.classList.toggle('tOff',!vis(r))});
+  $$('.cols',sec).forEach(c=>c.classList.toggle('t1',[...c.children].filter(x=>!x.matches('.tOff')).length<2));
   bar.querySelector('select').value=i;const same=DECK.filter(d=>d.l===s.l);bar.querySelector('.no').textContent=`${same.indexOf(s)+1}/${same.length}`;
   bar.querySelector('[data-a=prev]').disabled=!i;bar.querySelector('[data-a=next]').disabled=i===DECK.length-1;['rev1','revA','hide'].forEach(a=>bar.querySelector(`[data-a=${a}]`).disabled=!s.ks.length);
   fit();if(!keep)scrollTo(0,0);paintP();if(auto&&!keep)call(true)}
@@ -1476,7 +1489,7 @@ function view(id){if(id===VW)return;if(!VW){const o={};Object.keys(localStorage)
 const live=o=>{LV={on:1,u:U,n:document.title,p:location.pathname,sid:SID,...(LV||{}),...(o||{}),at:Date.now()};return F.updateDoc(D('c_'+CODE),{live:LV})};
 setInterval(()=>{if(CODE&&CLASS)live().catch(()=>{})},24e4);
 async function call(a){if(!CODE||!CLASS)return msg('Chọn lớp trước đã.');const s=S(),n=Date.now();
-  try{await live({go:{l:s.l,x:s.x,n,t:LN(s.l)+' · '+s.t,auto:!!a}});if(!a)msg('✓ Đã mời. Trang của em (đang mở) tự chuyển tới bài này.')}catch(e){msg('Chưa gửi được, kiểm tra mạng rồi bấm lại.')}}
+  try{await live({go:{l:s.l,q:s.x,n,t:LN(s.l)+' · '+s.t,auto:!!a}});if(!a)msg('✓ Đã mời. Trang của em (đang mở) tự chuyển tới bài này.')}catch(e){msg('Chưa gửi được, kiểm tra mạng rồi bấm lại.')}}
 const T=window.__TCH={has:w=>!!((CLASS&&CLASS.words)||[]).find(x=>x.u===U&&x.id===nid(w)),
   async add(p){if(!CLASS)throw new Error('Chưa chọn lớp');const id=nid(p.w),s=await F.getDoc(D('c_'+CODE)),l=((s.data()||{}).words||[]).filter(x=>!(x.u===U&&x.id===id));
     l.push({id,w:p.w,ctx:p.ctx||'',src:'Thầy/cô thêm · '+LN(S().l),at:Date.now(),u:U,m:p.m?{pos:p.m.pos||'',ipa:p.m.ipa||'',vi:p.m.vi||'',en:p.m.en||'',ex:p.m.ex||'',exVi:p.m.exVi||''}:null});
@@ -1534,7 +1547,8 @@ addEventListener('keydown',keys);
 setInterval(()=>{if(STU.length&&!panel.contains(panel.ownerDocument.activeElement))paintP()},20000);
 css.textContent=`
 body.tch{background:#fff;padding-bottom:56px}body.tch #tabs,body.tch #res,body.tch #modal,body.tch .exf,body.tch #wbFab,body.tch #kcBtn,body.tch .bar #sub,body.tch .bar #rst,body.tch .bar #nx,body.tch .bar #cnt,body.tch .bar #sc2,.tOff,body.tch .chk{display:none!important}
-body.tch .page{margin:0;max-width:none;box-shadow:none;padding-bottom:20px;box-sizing:border-box}body.tch .lh.mid,body.tch .wbh{margin-top:0}body.tch .sb{margin-top:20px}body.tch .side .sb,body.tch .cream .sb{margin-top:4px}body.tch .side,body.tch .cream{margin-top:-24px}body.tch .side:first-child{margin-top:0}body.tch .hero{min-height:620px;box-sizing:border-box}
+body.tch .page{margin:0;max-width:none;box-shadow:none;padding-bottom:20px;box-sizing:border-box}body.tch .lh.mid,body.tch .wbh{margin-top:0}body.tch .sb{margin-top:20px}body.tch .side .sb,body.tch .cream .sb{margin-top:4px}body.tch .side,body.tch .cream{margin-top:-24px}body.tch .side:first-child{margin-top:0}body.tch .cols.t1{grid-template-columns:1fr;max-width:none}body.tch .pgbreak{margin:0;padding:0;border:0}body.tch .photo{max-height:300px;width:auto}
+body.tch .hero{min-height:620px;box-sizing:border-box}
 body.tch .bar{left:12px;right:auto;bottom:62px;width:min(620px,calc(100vw - 24px));padding:0;border:0;box-shadow:none;background:none}body.tch .bar .player.on{background:#fff;border:1px solid #cfdbe2;border-radius:12px;padding:6px 12px;box-shadow:0 4px 16px #0002}
 body.tRO .page input,body.tRO .page select,body.tRO .page .ch i,body.tRO .page li[data-pick],body.tRO .page .cb,body.tRO .page .cw,body.tRO .page .xcl{pointer-events:none}
 @media(min-width:1000px){body.tch .ex:has(>.fly){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 18px}body.tch .ex:has(>.fly)>.inst,body.tch .ex:has(>.fly)>.notes{grid-column:1/-1}body.tch .cream:has(>.ex~.ex){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 30px}body.tch .cream:has(>.ex~.ex)>.sb{grid-column:1/-1;justify-self:start}}
