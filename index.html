@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><script id="vchk">(function(){var V='20261219141112';window.__BUILD=V;
+<html lang="vi"><head><script id="vchk">(function(){var V='20261219141444';window.__BUILD=V;
 if(location.protocol==='file:')return;
 var K='vchk:'+location.pathname,top=window.top===window,last=Date.now(),shown=false;
 function get(){var u=new URL('version.json',location.href);u.searchParams.set('t',Date.now());
@@ -1497,10 +1497,11 @@ async function net(){const B='https://www.gstatic.com/firebasejs/10.12.2/';
   const {initializeApp}=await import(B+'firebase-app.js');
   const A=await import(B+'firebase-auth.js');
   F=await import(B+'firebase-firestore.js');
-  const app=initializeApp(window.__FBT),auth=A.getAuth(app);db=F.getFirestore(app);
-  A.onAuthStateChanged(auth,async u=>{let ok=false;try{ok=!!u&&(await F.getDoc(F.doc(db,'admins',u.uid))).exists()}catch(e){}
-    if(!ok){document.body.classList.add('tNo');$('#tG').hidden=false;return}
-    $('#tG').hidden=true;document.body.classList.remove('tNo');
+  const app=initializeApp(window.__FBT,'teacher'),auth=A.getAuth(app);db=F.getFirestore(app);
+  /* tên app 'teacher' phải trùng teacher.html: Firebase lưu phiên đăng nhập riêng theo tên app */
+  A.onAuthStateChanged(auth,async u=>{let ok=false,er=0;try{ok=!!u&&(await F.getDoc(F.doc(db,'admins',u.uid))).exists()}catch(e){er=1}
+    if(!ok){$('#tG p').textContent=!u?'Trang này dành cho giáo viên. Hãy đăng nhập trang giáo viên trên trình duyệt này, rồi quay lại đây.':er?'Đã nhận ra tài khoản '+(u.email||'')+' nhưng chưa kết nối được. Kiểm tra mạng rồi tải lại trang.':'Tài khoản '+(u.email||'')+' chưa có quyền giáo viên. Hãy đăng nhập đúng tài khoản ở trang giáo viên.';$('#tG').hidden=false;return}
+    $('#tG').hidden=true;
     const docs=(await F.getDocs(F.collection(db,'hw_board'))).docs.map(d=>({id:d.id,...d.data()}));last.docs=docs;
     CLSS=docs.filter(d=>d.id.startsWith('c_')).map(d=>({...d,code:d.id.slice(2)})).sort((a,b)=>(b.created|0)-(a.created|0));
     join(CLSS.some(c=>c.code===CODE)?CODE:'')})}
